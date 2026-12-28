@@ -1,0 +1,4 @@
+config.json
+talk.log
+voice_cache/
+__pycache__/
