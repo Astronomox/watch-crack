@@ -38,6 +38,10 @@ LOCK_WHILE_IN_USE = True
 LOCK_GAP = 60
 RECORDING_WAIT = 4
 
+BUZZ_CONNECTED = 1
+BUZZ_UNLOCKED = 2
+BUZZ_LOCKED = 3
+
 GREETING = "Hello, welcome. It seems it's finally on."
 CONTINUE = "Alright, let's continue what we're doing."
 BACK = "Hey, welcome back. Let's continue what we're doing."
@@ -52,7 +56,10 @@ NEW_WIFI = "You are now connected to {}."
 
 CACHE = Path(__file__).with_name("voice_cache")
 CONFIG = Path(__file__).with_name("config.json")
-WATCH_CHANNEL = "6e400003-b5a3-f393-e0a9-e50e24dcca9f"
+FROM_WATCH = "6e400003-b5a3-f393-e0a9-e50e24dcca9f"
+TO_WATCH = "6e400002-b5a3-f393-e0a9-e50e24dcca9f"
+VIBRATE_ON = bytes.fromhex("df0006f502010b000101")
+VIBRATE_OFF = bytes.fromhex("df0006f402010b000100")
 
 # Half a second of silent MP3, so a Bluetooth speaker doesn't swallow the first word.
 SILENCE = (b"\xff\xf3\x64\xc4" + bytes(140)) * 21
@@ -296,6 +303,32 @@ def lock_laptop():
     ctypes.windll.user32.LockWorkStation()
 
 
+def is_locked():
+    """Ask Windows whether this session is locked. None means it can't say."""
+    if sys.platform != "win32":
+        return None
+    wts = ctypes.windll.wtsapi32
+    info, size = ctypes.c_void_p(), ctypes.c_ulong()
+    this_session, session_details, flags_offset = 0xFFFFFFFF, 25, 16
+    if not wts.WTSQuerySessionInformationW(ctypes.c_void_p(), ctypes.c_ulong(this_session), session_details,
+                                           ctypes.byref(info), ctypes.byref(size)):
+        return None
+    flags = ctypes.c_int.from_address(info.value + flags_offset).value
+    wts.WTSFreeMemory(info)
+    return {0: True, 1: False}.get(flags)
+
+
+async def vibrate(client, times):
+    try:
+        for _ in range(times):
+            await client.write_gatt_char(TO_WATCH, VIBRATE_ON, response=False)
+            await asyncio.sleep(0.7)
+            await client.write_gatt_char(TO_WATCH, VIBRATE_OFF, response=False)
+            await asyncio.sleep(0.4)
+    except Exception as e:
+        print(f"Couldn't vibrate: {type(e).__name__}: {e}")
+
+
 class Presence:
     def __init__(self, voice):
         self.voice, self.last_lock, self.visits = voice, -LOCK_GAP, 0
@@ -331,8 +364,12 @@ class Presence:
 
 async def watch_link(voice, laptop):
     async def heard(_, data):
-        print("WATCH SENT:", bytes(data).hex(" "))
-        await voice.hush()
+        is_reply = data[0] == 0xFD
+        is_button = data[0] == 0xDF and len(data) > 4 and data[4] == 0x0C
+        if not is_reply:
+            print("WATCH SENT:", bytes(data).hex(" "))
+        if is_button:
+            await voice.hush()
 
     address = watch_address()
     print("Looking for the watch...")
@@ -348,15 +385,21 @@ async def watch_link(voice, laptop):
             device = await BleakScanner.find_device_by_address(address, timeout=5)
             if device:
                 async with BleakClient(device, disconnected_callback=lambda _: lost.set()) as client:
-                    await client.start_notify(WATCH_CHANNEL, heard)
+                    await client.start_notify(FROM_WATCH, heard)
                     missing_since = None
+                    locked = is_locked()
                     if here:
                         print("The signal is back.")
+                        await vibrate(client, BUZZ_CONNECTED)
                     else:
                         here = True
-                        await presence.welcome()
+                        await asyncio.gather(vibrate(client, BUZZ_CONNECTED), presence.welcome())
                         alerts = Alerts(laptop.wifi)
                     while not lost.is_set():
+                        before, locked = locked, is_locked()
+                        if None not in (before, locked) and before != locked:
+                            print("Laptop locked." if locked else "Laptop unlocked.")
+                            await vibrate(client, BUZZ_LOCKED if locked else BUZZ_UNLOCKED)
                         for text in alerts.check(**laptop.now()):
                             await voice.say(text)
                         await asyncio.sleep(1)

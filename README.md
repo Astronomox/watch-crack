@@ -80,6 +80,16 @@ The watch never has to be plugged into the laptop. Its dock is only for charging
 
 Each warning plays once. She waits for the problem to clear before she mentions it again.
 
+**The watch vibrates too:**
+
+| Buzzes | Meaning |
+|---|---|
+| 1 | The watch has connected |
+| 2 | The laptop was unlocked |
+| 3 | The laptop was locked while the watch is nearby, for example with Win+L |
+
+It can't buzz at the moment it disconnects, because the connection that carries the buzz has just gone.
+
 ---
 
 ## The story
@@ -173,7 +183,7 @@ The watch is a presence key. Its own firmware is untouched, and all the thinking
 
 ### Talking to the watch yourself
 
-The monitor only needs the connection, but the watch accepts commands too. This is the packet that makes it buzz:
+This is the packet that makes it buzz:
 
 | Bytes | Meaning |
 |---|---|
@@ -203,6 +213,9 @@ Everything you can change is at the top of `talk.py`, including every line she s
 | `GONE_AFTER` | `10` | Seconds without the watch before it counts as gone |
 | `LOCK_WHILE_IN_USE` | `True` | Set to `False` to skip the lock while you are typing |
 | `LOCK_GAP` | `60` | Shortest time in seconds between two locks |
+| `BUZZ_CONNECTED` | `1` | Buzzes when the watch connects. `0` turns it off |
+| `BUZZ_UNLOCKED` | `2` | Buzzes when the laptop is unlocked |
+| `BUZZ_LOCKED` | `3` | Buzzes when the laptop is locked nearby |
 
 Try a voice before you choose it:
 ```
@@ -243,6 +256,7 @@ Start with `python check.py fix`. It checks each part, marks it `OK` or `FIX`, a
 | `Watch disconnected` | It is really gone |
 | `Locking the laptop` | She sent the lock |
 | `Not locking` | She locked less than a minute ago, or `LOCK_WHILE_IN_USE` is off and you were typing |
+| `Laptop locked`, `Laptop unlocked` | The lock changed while the watch was connected |
 | `Lock cancelled` | You pressed Ctrl+Alt+Q in time |
 | `Watch problem` | Bluetooth trouble. The reason follows |
 | `Using the offline voice` | The backup voice spoke. The reason follows |
