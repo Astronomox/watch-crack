@@ -96,7 +96,7 @@ It can't buzz at the moment it disconnects, because the connection that carries 
 
 ### The watch
 
-In November 2025 I bought a "2025 New Model Smart Watch T10Ultra Series 10" for ₦7,376, marked down from ₦10,990. A year later the screen was dead, the return window was long gone, and I was annoyed enough to open it.
+In November 2025 I bought a "2025 New Model Smart Watch T10Ultra Series 10" for ₦7,376, marked down from ₦10,990. A year later the screen was dead, the return window was long gone, so I opened it.
 
 The inside did not match the listing.
 
@@ -132,7 +132,7 @@ It answered, and it buzzed. No soldering, no new parts, and a watch I had writte
 
 ### The part where I nearly quit
 
-A buzz is fun for about five minutes. Every idea after that felt like a chore, and at three in the morning I decided hardware was not for me.
+The next few ideas didn't excite me, and at three in the morning I was ready to drop the whole thing.
 
 Then I started a sentence: *"I want to make it a device that whenever I connect it to my laptop..."*
 
@@ -140,7 +140,7 @@ That was the project. The watch didn't need to do anything clever. It only had t
 
 ### Giving it a voice
 
-- **The first voice** was the one built into Windows. It worked, and it sounded like a lift.
+- **The first voice** was the one built into Windows. It worked, but I wanted something more natural.
 - **The second voice** was a natural one from Microsoft, and it refused to speak. The package I had was too old and the service was turning it away. One update fixed that.
 - **Then she was slow.** She recorded each line online at the moment she needed it, so some replies took 30 seconds. Now she records everything in advance.
 - **Then she interrupted me.** I was dictating the next feature out loud when she cut in to say my data may have finished.
