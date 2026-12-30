@@ -1,5 +1,4 @@
-"""The voice, the alerts and the watch connection.
-
+"""
   python talk.py                          run it in this window
   python talk.py test                     hear the welcome and goodbye, without locking
   python talk.py test en-GB-SoniaNeural   try another voice
@@ -61,7 +60,7 @@ TO_WATCH = "6e400002-b5a3-f393-e0a9-e50e24dcca9f"
 VIBRATE_ON = bytes.fromhex("df0006f502010b000101")
 VIBRATE_OFF = bytes.fromhex("df0006f402010b000100")
 
-# Half a second of silent MP3, so a Bluetooth speaker doesn't swallow the first word.
+# half a second of silence, some speakers cut off the first word
 SILENCE = (b"\xff\xf3\x64\xc4" + bytes(140)) * 21
 
 OFFLINE_VOICE = """Add-Type -AssemblyName System.Speech
@@ -87,12 +86,17 @@ def watch_address():
 
 
 def every_line(wifi):
-    """Every line to record in advance, so she can answer straight away."""
-    return [GREETING, CONTINUE, GOODBYE, BACK, STILL_HERE, NO_NETWORK,
-            *([NO_DATA.format(wifi), NEW_WIFI.format(wifi)] if wifi else []),
-            *(CPU_HIGH.format(n) for n in range(CPU_LIMIT // 5 * 5, 101, 5)),
-            *(RAM_HIGH.format(n) for n in range(RAM_LIMIT // 5 * 5, 101, 5)),
-            *(LOW_BATTERY.format(n) for n in range(max(BATTERY_LEVELS), 0, -1))]
+    lines = [GREETING, CONTINUE, GOODBYE, BACK, STILL_HERE, NO_NETWORK]
+    if wifi:
+        lines.append(NO_DATA.format(wifi))
+        lines.append(NEW_WIFI.format(wifi))
+    for n in range(CPU_LIMIT // 5 * 5, 101, 5):
+        lines.append(CPU_HIGH.format(n))
+    for n in range(RAM_LIMIT // 5 * 5, 101, 5):
+        lines.append(RAM_HIGH.format(n))
+    for n in range(max(BATTERY_LEVELS), 0, -1):
+        lines.append(LOW_BATTERY.format(n))
+    return lines
 
 
 def powershell(script, **kw):
@@ -119,7 +123,7 @@ def play(path, stop):
 
 
 def wait_turn(stop):
-    """Holding this local port means it is your turn to speak."""
+    # whoever has this port gets to talk, so two copies never talk over each other
     while not stop.is_set():
         turn = socket.socket()
         try:
@@ -212,8 +216,6 @@ class Voice:
 
 
 class Alerts:
-    """Warns once per problem, then stays silent until it clears."""
-
     def __init__(self, wifi):
         self.wifi, self.active = wifi, set()
 
@@ -265,7 +267,7 @@ class Laptop:
     async def follow_internet(self):
         def works():
             try:
-                # Compare the exact text, because a "buy data" page also loads fine.
+                # the "buy data" page loads too, so check the actual text
                 url = "http://www.msftconnecttest.com/connecttest.txt"
                 with urllib.request.urlopen(url, timeout=3) as r:
                     return r.read(100) == b"Microsoft Connect Test"
@@ -304,7 +306,6 @@ def lock_laptop():
 
 
 def is_locked():
-    """Ask Windows whether this session is locked. None means it can't say."""
     if sys.platform != "win32":
         return None
     wts = ctypes.windll.wtsapi32
@@ -373,7 +374,7 @@ async def watch_link(voice, laptop):
 
     address = watch_address()
     print("Looking for the watch...")
-    # Learn the current Wi-Fi first, or it gets announced as a new one.
+    # get the current wifi first or she announces it as new
     try:
         await asyncio.wait_for(laptop.wifi_known.wait(), 15)
     except asyncio.TimeoutError:
@@ -425,7 +426,7 @@ async def keep_recorded(voice, laptop):
 
 
 def quiet_key(callback):
-    """Listen for Ctrl+Alt+Q in any window."""
+    # ctrl + alt + q
     from ctypes import wintypes
     user32, message = ctypes.windll.user32, wintypes.MSG()
     if not user32.RegisterHotKey(None, 1, 0x4003, ord("Q")):

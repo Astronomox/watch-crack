@@ -1,5 +1,4 @@
-"""See, hear and repair everything.
-
+"""
   python check.py find     pick your watch and save it (do this first)
   python check.py live     watch the numbers and the log as they change
   python check.py test     hear every alert without waiting for it to happen

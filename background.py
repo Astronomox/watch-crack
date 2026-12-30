@@ -1,5 +1,4 @@
-"""Runs talk.py with no window and starts it with Windows.
-
+"""
   python background.py on       start now, and every time you log in to Windows
   python background.py off      stop it, and don't start it again
   python background.py status   is it running, and what has it been doing?
@@ -19,8 +18,6 @@ RUN_KEY, NAME = r"Software\Microsoft\Windows\CurrentVersion\Run", "TalkingWatch"
 
 
 class Log:
-    """Takes the place of the missing window. Starts over at 1 MB."""
-
     def __init__(self):
         self.file = open(LOG, "a", encoding="utf-8", errors="replace", buffering=1)
 
